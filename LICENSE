@@ -1,0 +1,13 @@
+SiK-Spectrum has two separately licensed programs. Copyright 2026 SiK-Spectrum contributors.
+
+MIT (LICENSES/MIT.txt)
+  Original firmware and firmware tests (*.c, *.h), build.py, simulate.py,
+  documentation and project-created figures. Retain the applicable SiK
+  attribution and conditions in LICENSES/SiK.txt.
+
+GPL-3.0-only (LICENSES/GPL-3.0-only.txt)
+  Desktop viewer, protocol implementation, capture tools and Python tests
+  (all other *.py). You may redistribute and modify these under version 3
+  of the GNU General Public License. They are provided without warranty.
+
+Third-party code retains its own terms. See THIRD_PARTY.md.

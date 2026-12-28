@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: MIT
+// Si1000, HM-TRP 915. Address aliases on different SFR pages are intentional.
+#pragma once
+#define BOARD_ID 0x4e
+#define FREQ_915 0x91
+#define ENABLE_RFM50_SWITCH 1
+#define FLASH_SIGNATURE_BYTES 0xf7fe
+#define FLASH_SIG0 0x3d
+#define FLASH_SIG1 0xc2
+#define CONFIG_PAGE 15
+#define LEGACY_PAGE 0
+#define LED_OFF 1
+
+#ifdef SCANNER_TEST
+static uint8_t IRQ;
+#else
+#define REG(name,addr) __sfr __at(addr) name
+#define BIT(name,addr) __sbit __at(addr) name
+REG(BOARD_FREQUENCY_REG,0xc4);
+REG(SFRPAGE,0xa7);
+REG(PCA0MD,0xd9);
+REG(FLSCL,0xb6);
+REG(OSCICN,0xb2);
+REG(CLKSEL,0xa9);
+REG(VDM0CN,0xff);
+REG(RSTSRC,0xef);
+REG(CKCON,0x8e);
+REG(TMR2CN,0xc8);
+REG(TMR2RLL,0xca);
+REG(TMR2RLH,0xcb);
+REG(TMR2L,0xcc);
+REG(TMR2H,0xcd);
+REG(TMOD,0x89);
+REG(TL1,0x8b);
+REG(TH1,0x8d);
+REG(SCON0,0x98);
+REG(SBUF0,0x99);
+REG(P0MDOUT,0xa4);
+REG(P0DRV,0xa4);
+REG(P1MDOUT,0xa5);
+REG(P1DRV,0xa5);
+REG(P0SKIP,0xd4);
+REG(P1SKIP,0xd5);
+REG(XBR0,0xe1);
+REG(XBR1,0xe2);
+REG(XBR2,0xe3);
+REG(SPI1CFG,0x84);
+REG(SPI1CKR,0x85);
+REG(SPI1DAT,0x86);
+REG(SPI1CN,0xb0);
+BIT(IRQ,0x87);
+BIT(PIN_CONFIG,0x82);
+BIT(NSS1,0x94);
+BIT(LED_RADIO,0x95);
+BIT(LED_BOOTLOADER,0x96);
+BIT(EA,0xaf);
+BIT(TR1,0x8e);
+BIT(TF2H,0xcf);
+BIT(TI0,0x99);
+BIT(RI0,0x98);
+BIT(SPI1EN,0xb0);
+BIT(SPIF1,0xb7);
+BIT(WCOL1,0xb6);
+BIT(MODF1,0xb5);
+BIT(RXOVRN1,0xb4);
+#endif
+
+// Receiver registers (AN440), then masks and board values.
+enum {
+    RF_TYPE=0, RF_VERSION=1, RF_STATUS=2, RF_INT1=3, RF_INT2=4,
+    RF_ENABLE1=5, RF_ENABLE2=6, RF_MODE=7, RF_AUTO=8, RF_LOAD=9,
+    RF_GPIO0=11, RF_GPIO1=12, RF_FILTER=0x1c, RF_AFC=0x1d,
+    RF_GEAR=0x1f, RF_OSR=0x20, RF_NCO2=0x21, RF_NCO1=0x22,
+    RF_NCO0=0x23, RF_GAIN1=0x24, RF_GAIN0=0x25, RF_RSSI=0x26,
+    RF_DATA=0x30, RF_MOD=0x71, RF_OFFSET1=0x73, RF_OFFSET2=0x74,
+    RF_BAND=0x75, RF_HIGH=0x76, RF_LOW=0x77, RF_CHANNEL=0x79, RF_STEP=0x7a,
+    RF_ID_MASK=31, RF_VERSION_MASK=31, RF_STATE=3, RF_FREQERR=8,
+    RF_CHIPREADY=2, RF_OSC=1, RF_RX=4, RF_RESET_BIT=128, RF_CAP=0xcc
+};
