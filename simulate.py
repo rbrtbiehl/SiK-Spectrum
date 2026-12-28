@@ -23,7 +23,7 @@ PROFILE = [
 ]
 
 
-def trace(mode=0, left=0, seq=0):
+def trace(mode=0, left=0, seq=0, first=0, last=104):
     def read(reg, value):
         yield 'spi', reg, 0
         yield 'spi', 0, value
@@ -46,8 +46,8 @@ def trace(mode=0, left=0, seq=0):
         yield from write(7, 1)
         for pair in PROFILE:
             yield from write(*pair)
-    payload = bytearray([mode,left,seq,0])
-    for i in range(105):
+    payload = bytearray([mode,left,seq,0,first,last])
+    for i in range(first,last+1):
         block, khz = divmod(902000 + 250 * i, 20000)
         carrier = khz * 64000 // 20000
         for pair in ((7, 1), (0x75, 0x60 | (block - 24)), (0x76, carrier >> 8),
@@ -59,8 +59,9 @@ def trace(mode=0, left=0, seq=0):
             yield from read(0x26, sample)
         yield from rx()
         yield from write(7, 1)
-        payload.extend((sum(samples)//len(samples),max(samples)))
-    for byte in b'RX3!' + payload + binascii.crc_hqx(payload,65535).to_bytes(2,'little'):
+        payload.append(sum(samples)//len(samples))
+        if mode<2: payload.append(max(samples))
+    for byte in b'RX4!' + payload + binascii.crc_hqx(payload,65535).to_bytes(2,'little'):
         yield 'uart', byte, 0
 
 
@@ -157,7 +158,9 @@ def recovery(exe, out, listing, uart, spi, active, choice=None):
         commands.append('set mem sfr 0xc8 0x84')
     tx(b'OK\r\n')
     commands.append(f'break {pending}')
-    for byte in (b'AT&UPDATE\r' if choice is None else b'AT3%d\r'%choice):
+    command = (b'AT&UPDATE\r' if choice is None else
+               b'AT4%03d%03d\r'%choice if isinstance(choice,tuple) else b'AT3%d\r'%choice)
+    for byte in command:
         until(pending)
         inject(byte)
     prefix += b'OK\r\n'
@@ -166,7 +169,7 @@ def recovery(exe, out, listing, uart, spi, active, choice=None):
         commands.append('expression /0 0xcafe0000+(sfr[0x83]<<8)+sfr[0x82]')
     else:
         commands.append(f'clear {pending}')
-        second=list(trace(choice%4,9 if choice==4 else 0,1))
+        second=list(trace(0,0,1,*choice) if isinstance(choice,tuple) else trace(choice%4,9 if choice==4 else 0,1))
         for kind,byte,reply in second:
             if kind=='uart':
                 tx(bytes([byte]))
@@ -185,7 +188,7 @@ def recovery(exe, out, listing, uart, spi, active, choice=None):
         bus=bytes(int(v,16) for v in re.findall(r'^0xdead00([0-9a-f]{2})$',log,re.M))
         require(bus==bytes(b for k,b,_ in second if k=='spi'),'Profile SPI mismatch')
         require(reply==prefix,'Profile wire format mismatch')
-        print(f'8051 guarded AT3{choice} passed, exact SPI trace and CRC frame')
+        print(f'8051 guarded {command!r} passed, exact SPI trace and CRC frame')
         return
     require(reply == prefix and '\n0xcafefc00\n' in log,
             f'Unexpected recovery response or address {reply!r}')
@@ -247,7 +250,7 @@ def run():
     print(f'Peak stack occupancy in this simulated path was {high-first+1}/64 bytes.')
     for active in (False, True):
         recovery(exe, out, listing, uart, spi, active)
-    for choice in range(5):
+    for choice in [0,1,2,3,4,(0,0),(71,73),(104,104)]:
         recovery(exe, out, listing, uart, spi, True, choice)
 
 

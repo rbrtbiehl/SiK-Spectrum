@@ -54,6 +54,7 @@ static void trial(unsigned before, const char *escape, unsigned after,
     }
 }
 int main(void) {
+    reset_modes();
     const char valid[] = "AT&UPDATE\r";
     trial(33, "+++", 33, valid, 1, 1);
     trial(500, "+++", 33, valid, 1, 1);
@@ -90,5 +91,20 @@ int main(void) {
     trial(33,"+++",33,"AT35\r",1,0);
     trial(33,"+++",33,"AT31X\r",1,0);
     assert(mode == 2 && !remaining);
+    trial(33,"+++",33,"AT4071073\r",1,0);
+    assert(first_bin==71 && last_bin==73);
+    trial(33,"+++",33,"AT4073071\r",1,0);
+    trial(33,"+++",33,"AT4000105\r",1,0);
+    trial(33,"+++",33,"AT4000999\r",1,0);
+    trial(33,"+++",33,"AT400002a\r",1,0);
+    trial(33,"+++",33,"AT4000020X\r",1,0);
+    trial(33,"+++",33,"AT400002\r",1,0);
+    assert(first_bin==71 && last_bin==73);
+    select_mode(4);
+    trial(33,"+++",33,"AT4000104\r",1,0);
+    assert(first_bin==71 && last_bin==73);
+    select_mode(0);
+    trial(33,"+++",33,"AT4000104\r",1,0);
+    assert(first_bin==0 && last_bin==104);
     return 0;
 }

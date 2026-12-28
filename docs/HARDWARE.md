@@ -17,7 +17,7 @@ Use only a spare matching ground radio, with its antenna attached. Stock telemet
 
 An experienced operator must supply a compatible HM-TRP loader client that supports application-only erase and readback. Check the release SHA-256 before use. Never use a full-chip erase, parameter erase or an uploader that silently changes radio settings.
 
-1. Recheck ID and the live application against the backup. Keep USB power stable.
+1. Recheck ID and the live application against the backup of the currently installed application. For RX3 upgrades, retain the original stock backup separately. Keep USB power stable.
 2. Erase only the application and verify blank. Program addressed records with the signature withheld. Read back the entire region and check gaps against FF.
 3. Program 3D C2 at 0xF7FE last. Verify the whole region again. Leave the loader active on any verification failure and investigate before reboot.
 4. Restart into Reference at 57600 8N1. Require consecutive valid frames. Verify software loader re-entry, matching ID and readback before relying on it.
@@ -26,7 +26,7 @@ An experienced operator must supply a compatible HM-TRP loader client that suppo
 
 Close the viewer. At 57600 8N1 keep host input silent for 1.2 s. Send three plus signs 60 ms apart with no line ending. Wait up to 3.5 s for a separate OK line between frames. Only then send ASCII `AT&UPDATE` plus a single CR within five seconds. Check sync and 4E 91 at 115200. A loader LED alone is insufficient. The scanner uses a reserved code read to trigger the reset recognized by this loader.
 
-For rollback, use the original unit's verified image with the same application-only procedure. Check the original banner and settings again after reboot. RX3 software entry, full readback and scanner reboot passed on the test unit. Restoring stock firmware, chip-level recovery, calibrated RF response and independent emissions testing remain open.
+For rollback, use the original unit's verified image with the same application-only procedure. Check the original banner and settings again after reboot. RX3 and RX4 software entry, full readback and scanner reboot passed on the test unit. Restoring stock firmware, chip-level recovery, calibrated RF response and independent emissions testing remain open.
 
 ## Faults
 

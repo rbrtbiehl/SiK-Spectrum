@@ -167,11 +167,15 @@ static void emit(uint8_t b)
 static void report(uint16_t sweep)
 {
     uint8_t i;
-    uart('R'); uart('X'); uart('3'); uart('!');
+    uart('R'); uart('X'); uart('4'); uart('!');
     crc = 0xffff;
     emit(mode); emit(remaining);
     emit((uint8_t)sweep); emit(sweep >> 8);
-    for (i=0; i<2*BINS; ++i) emit(values[i]);
+    emit(first_bin); emit(last_bin);
+    for (i=first_bin; i<=last_bin; ++i) {
+        emit(values[2*i]);
+        if (mode < 2) emit(values[2*i+1]);
+    }
     uart((uint8_t)crc); uart(crc >> 8);
 }
 
@@ -196,7 +200,7 @@ static void measure(uint8_t bin)
 static uint16_t scan_sweep(uint16_t sweep)
 {
     uint8_t bin;
-    for (bin=0; bin<BINS; ++bin) measure(bin);
+    for (bin=first_bin; bin<=last_bin; ++bin) measure(bin);
     report(sweep);
     advance_mode();
 #ifndef SCANNER_TEST
@@ -211,6 +215,7 @@ void main(void)
     uint8_t band = BOARD_FREQUENCY_REG;
     uint16_t sweep = 0;
     hardware_init();
+    reset_modes();
     start_radio(band);
     for (;;) sweep = scan_sweep(sweep);
 }

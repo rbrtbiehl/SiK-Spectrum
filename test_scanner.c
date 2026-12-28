@@ -29,7 +29,7 @@ static void wait_ticks(uint16_t ticks)
 static void uart(uint8_t byte)
 {
     assert(!active && sample == samples[mode]);
-    if (++row_bytes == 220) row_bytes = 0;
+    if (++row_bytes == 12+(last_bin-first_bin+1)*(mode<2 ? 2 : 1)) row_bytes = 0;
     putchar(byte);
 }
 
@@ -63,7 +63,7 @@ static uint8_t transaction(uint8_t command, uint8_t value)
             regs[4] = 2;
             return 0;
         }
-        if (active && value==1) expected_bin=(expected_bin+1)%105;
+        if (active && value==1) expected_bin=expected_bin==last_bin ? first_bin : expected_bin+1;
         active = value == 5;
         regs[2] = active ? 0x21 : 0x20;
         if (active) {
@@ -150,6 +150,9 @@ static void negative_tests(void)
 
 int main(void)
 {
+    first_bin=255; last_bin=255; remaining=9; mode=3;
+    reset_modes();
+    assert(!first_bin && last_bin==104 && !remaining && !mode);
     negative_tests();
     reset_mock();
     if (setjmp(abort_test)) return 1;
@@ -170,5 +173,17 @@ int main(void)
     advance_mode();
     select_mode(3);
     assert(mode==3 && !remaining);
+    const uint8_t ranges[][2]={{0,0},{71,73},{52,72},{104,104}};
+    for (unsigned int r=0;r<4;++r) {
+        select_range(ranges[r][0],ranges[r][1]);
+        expected_bin=ranges[r][0];
+        for (unsigned int m=0;m<4;++m) {
+            select_mode(m);
+            uint32_t before=rx_entries;
+            sweep=scan_sweep(sweep);
+            assert(rx_entries-before==1u+ranges[r][1]-ranges[r][0]);
+            assert(expected_bin==ranges[r][0] && !active && !row_bytes);
+        }
+    }
     return 0;
 }

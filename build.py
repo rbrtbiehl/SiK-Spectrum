@@ -39,6 +39,9 @@ def check(path):
 
 def audit(out):
     symbols = out.with_suffix('.map').read_text()
+    # No initialized XDATA via the generic 8051 P2 page register.
+    require(re.search(r'^C:\s+0+\s+l_XINIT\s*$', symbols, re.M),
+            'Si1000 startup must not use generic paged XINIT')
     forbidden = ('_radio_transmit', '_tdm_', '_param_', '_flash_', '_at_input',
                  '_Receiver_ISR', '_serial_interrupt', '_radio_write_transmit_fifo')
     require(not any(s in symbols for s in forbidden), 'Unexpected linked SiK module')

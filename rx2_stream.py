@@ -55,7 +55,9 @@ class Radio:
             os.close(self.fd)
 
     def write_control(self, data):
-        if data not in (b'+',b'AT30\r',b'AT31\r',b'AT32\r',b'AT33\r',b'AT34\r'):
+        import re
+        r=re.fullmatch(rb'AT4([0-9]{3})([0-9]{3})\r',data)
+        if not (r and int(r[1])<=int(r[2])<=104) and data not in (b'+',b'AT30\r',b'AT31\r',b'AT32\r',b'AT33\r',b'AT34\r'):
             raise ValueError('Unsupported command')
         if os.write(self.fd,data)!=len(data):
             raise OSError('Short USB write')
@@ -82,9 +84,11 @@ class Radio:
 
 class Survey:
     """Rows are newest first. A missing bin has no intensity."""
-    def __init__(self):
+    def __init__(self,first=0,size=BINS):
+        self.first=first
+        self.size=size
         self.rows = []
-        self.hold = [None]*BINS
+        self.hold = [None]*self.size
         self.count = self.bad = self.lost = self.full = 0
         self.last = self.period = self.stop = None
 
@@ -101,27 +105,30 @@ class Survey:
     def sample(self,s,i,m,p,now):
         if self.rows:
             delta = (s-self.rows[0][0]) & 65535
-            gap = delta*BINS+i-self.index-1
+            gap = delta*self.size+i-self.index-1
             if gap < 0 or delta >= 32768:
                 self.bad += 1
                 return
             self.lost += gap
             for k in range(min(delta-1,119),0,-1):
-                self.rows.insert(0, ((s-k)&65535, None, [None]*BINS))
+                self.rows.insert(0, ((s-k)&65535, None, [None]*self.size))
         if not self.rows or s != self.rows[0][0]:
-            self.rows.insert(0,(s,now,[None]*BINS))
+            self.rows.insert(0,(s,now,[None]*self.size))
             del self.rows[120:]
         self.rows[0][2][i] = (m,p)
         self.hold[i] = max(self.hold[i] or 0,p)
         self.index, self.last = i, now
         self.count += 1
-        if i == BINS-1 and all(self.rows[0][2]):
+        if i == self.size-1 and all(self.rows[0][2]):
             self.full += 1
             if len(self.rows)>1 and all(self.rows[1][2]):
-                self.period = self.rows[0][1]-self.rows[1][1]
+                span=1
+                while span<min(8,len(self.rows)-1) and all(self.rows[span+1][2]):
+                    span+=1
+                self.period=(self.rows[0][1]-self.rows[span][1])/span
 
     def current(self):
         if not self.rows:
-            return [None]*BINS
+            return [None]*self.size
         return [v if v or i<=self.index or len(self.rows)<2 else self.rows[1][2][i]
                 for i,v in enumerate(self.rows[0][2])]

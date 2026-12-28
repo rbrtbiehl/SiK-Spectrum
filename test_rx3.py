@@ -24,7 +24,26 @@ class RX3(unittest.TestCase):
                                 f'test_{name}.c','-o',binary],check=True)
                 result=subprocess.run([binary],check=True,capture_output=True,timeout=10)
             cls.raw=result.stdout
-            cls.frames=[cls.raw[i:i+220] for i in range(0,len(cls.raw),220)]
+            cls.frames=[]
+            pos=0
+            for i in range(37):
+                n=117 if 18<=i<36 else 222
+                cls.frames.append(cls.raw[pos:pos+n])
+                pos+=n
+            cls.narrow=cls.raw[pos:]
+            cls.raw=cls.raw[:pos]
+
+    def test_firmware_narrow(self):
+        d=Decoder()
+        frames=d.feed(self.narrow)
+        self.assertFalse(d.errors or d.buf)
+        self.assertEqual(len(frames),16)
+        for j,f in enumerate(frames):
+            self.assertEqual(f.bounds,[(0,0),(71,73),(52,72),(104,104)][j//4])
+            self.assertEqual((f.seq,f.mode),(35+j,j%4))
+            for i,pair in enumerate(f.bins,f.first):
+                samples=[i+3*k for k in range((8,2,1,1)[f.mode])]
+                self.assertEqual(pair,(255,255) if i==104 else (0,0) if i==0 else (sum(samples)//len(samples),max(samples)))
 
     def test_c_frames(self):
         self.assertEqual(len(self.frames),37)
@@ -45,7 +64,7 @@ class RX3(unittest.TestCase):
         for b in self.raw:
             frames.extend(d.feed(bytes([b])))
         self.assertEqual(len(frames),37)
-        for i in range(220):
+        for i in range(222):
             bad=bytearray(self.frames[0])
             bad[i]^=1
             self.assertIsNone(decode(bad))
@@ -137,7 +156,7 @@ class RX3(unittest.TestCase):
                 from binascii import crc_hqx
                 for seq in (65532,65533):
                     body=bytes([1,0])+seq.to_bytes(2,'little')+self.frames[-1][8:-2]
-                    os.write(master,b'RX3!'+body+crc_hqx(body,65535).to_bytes(2,'little'))
+                    os.write(master,b'RX4!'+body+crc_hqx(body,65535).to_bytes(2,'little'))
                     self.assertTrue(select.select([slave],[],[],1)[0])
                     w.tick()
                     w.status()
